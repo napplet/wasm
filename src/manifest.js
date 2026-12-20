@@ -1,3 +1,5 @@
+import { MAX_MODULE_BYTES } from './validate.js';
+
 /** Snapshot metadata before any asynchronous approval or WebAssembly work. */
 export const MAX_MANIFEST_BYTES = 256 * 1024;
 const hashPattern = /^[a-f0-9]{64}$/;
@@ -66,7 +68,7 @@ export function parseManifest(input) {
   const hash = fields.get('x');
   requireField(hash && hashPattern.test(hash) && fields.get('ox') === hash, 'artifact hash');
   const size = fields.get('size');
-  requireField(size && /^[1-9][0-9]*$/.test(size) && Number.isSafeInteger(Number(size)), 'size');
+  requireField(size && /^[1-9][0-9]*$/.test(size) && Number(size) <= MAX_MODULE_BYTES, 'size');
   const surface = fields.get('surface');
   requireField(surface === 'none' || surface === 'rgba8', 'surface');
   const title = fields.get('title');

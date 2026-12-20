@@ -6,7 +6,7 @@
   "license": "MIT",
   "repository": "github:napplet/wasm",
   "engines": { "node": ">=22" },
-  "files": ["src", "bin", "guest/src", "guest/Cargo.toml", "guest/README.md", "docs"],
+  "files": ["src", "bin", "guest/src", "guest/examples", "guest/Cargo.lock", "guest/Cargo.toml", "guest/README.md", "docs"],
   "bin": { "napplet-wasm": "./bin/napplet-wasm.mjs" },
   "exports": {
     ".": "./src/index.js",

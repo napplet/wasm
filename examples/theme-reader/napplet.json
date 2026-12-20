@@ -1,0 +1,8 @@
+{
+  "title": "Theme reader",
+  "description": "Read the current theme.",
+  "module": "theme.wasm",
+  "surface": "none",
+  "requires": ["theme"],
+  "optional": ["identity"]
+}
