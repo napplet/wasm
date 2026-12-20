@@ -93,6 +93,14 @@ export function encode(value) {
         view.setFloat64(pos + 1, item);
       }
     } else if (typeof item === 'string') {
+      // Short ASCII names dominate envelope traffic. Write them in place
+      // instead of allocating an intermediate Uint8Array for every key.
+      if (item.length <= 64 && !/[^\x00-\x7f]/.test(item)) {
+        header(3, item.length);
+        const pos = reserve(item.length);
+        for (let i = 0; i < item.length; i++) bytes[pos + i] = item.charCodeAt(i);
+        return;
+      }
       checkSize(used + item.length);
       // TextEncoder alone would silently replace unpaired surrogates.
       if (/[\ud800-\udfff]/u.test(item)) invalid('unpaired surrogate');
@@ -227,11 +235,12 @@ export function decode(bytes) {
     for (let i = 0; i < n; i++) {
       if ((bytes[pos] >> 5) !== 3) invalid('non-text key');
       const key = read(depth + 1);
-      if (Object.hasOwn(record, key)) invalid('duplicate key');
-      // Treat even "__proto__" as data, without invoking inherited setters.
-      Object.defineProperty(record, key, {
-        value: read(depth + 1), enumerable: true, writable: true, configurable: true,
-      });
+      if (key in record) {
+        if (Object.hasOwn(record, key)) invalid('duplicate key');
+        // Shadow inherited names, including "__proto__", without invoking setters.
+        Object.defineProperty(record, key, { enumerable: true, writable: true, configurable: true });
+      }
+      record[key] = read(depth + 1);
     }
     return record;
   }
