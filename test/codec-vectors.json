@@ -1,0 +1,30 @@
+{
+  "valid": [
+    { "name": "theme-request", "hex": "a26474797065697468656d652e676574626964627131" },
+    { "name": "storage-null", "hex": "a364747970657273746f726167652e6765742e726573756c746269646271316576616c7565f6" },
+    { "name": "inc-omitted", "hex": "a2647479706568696e632e656d697465746f706963716e6170706c65743a6e6f74652f6f70656e" },
+    { "name": "inc-floats", "hex": "a3647479706570696e632e6368616e6e656c2e656d6974696368616e6e656c49646161677061796c6f6164a16773616d706c6573d855480000803f000000bf" },
+    { "name": "safe-integers", "hex": "821b001fffffffffffff3b001ffffffffffffe" },
+    { "name": "signed-zeros", "hex": "8200f98000" },
+    { "name": "floats", "hex": "83f93e00fac0200000fb7fefffffffffffff" },
+    { "name": "leading-bom", "hex": "67efbbbff09f8cb1" },
+    { "name": "binary", "hex": "82430001ffd840430001ff" }
+  ],
+  "invalid": [
+    { "name": "duplicate-text-key", "hex": "a261780078017801" },
+    { "name": "non-text-key", "hex": "a10001" },
+    { "name": "trailing-item", "hex": "0001" },
+    { "name": "invalid-utf8", "hex": "63eda080" },
+    { "name": "unsigned-overflow", "hex": "1b0020000000000000" },
+    { "name": "negative-overflow", "hex": "3b001fffffffffffff" },
+    { "name": "infinite", "hex": "f97c00" },
+    { "name": "not-a-number", "hex": "fa7fc00000" },
+    { "name": "undefined", "hex": "f7" },
+    { "name": "unsupported-tag", "hex": "c040" },
+    { "name": "typed-non-byte", "hex": "d85580" },
+    { "name": "misaligned-floats", "hex": "d855420000" },
+    { "name": "indefinite", "hex": "9f01ff" },
+    { "name": "oversized-array", "hex": "9affffffff" },
+    { "name": "truncated-map", "hex": "a16161" }
+  ]
+}
