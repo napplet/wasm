@@ -5,6 +5,9 @@
 //! The runtime delivers NAP results and pushes through [`Napplet::message`].
 
 mod abi;
+pub mod convention;
+#[cfg(feature = "intent")]
+pub mod intent;
 mod pixels;
 pub mod shell;
 mod value;
@@ -69,6 +72,26 @@ impl std::error::Error for Error {}
 
 /// Inter-napplet communication.
 pub mod inc {
+    use crate::{abi::submit, convention, Error, Value};
+
+    /// Emit on an opaque topic or transpose the query of a convention URI.
+    pub fn emit(topic: &str, payload: Option<Value>) -> Result<(), Error> {
+        let (topic, payload) = if topic.starts_with("napplet:") {
+            let normalized = convention::normalize(topic, payload)?;
+            (normalized.name, normalized.payload)
+        } else {
+            (topic, payload)
+        };
+        let mut fields = vec![
+            ("type".into(), "inc.emit".into()),
+            ("topic".into(), topic.into()),
+        ];
+        if let Some(payload) = payload {
+            fields.push(("payload".into(), payload));
+        }
+        submit(&Value::Map(fields))
+    }
+
     /// Keep the runtime-assigned channel ID opaque.
     pub mod channel {
         use crate::{abi::submit, record, Error, Value};
