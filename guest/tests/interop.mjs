@@ -72,3 +72,32 @@ test('headless INC echo round trips projection values without a shell dependency
     guest.close();
   }
 });
+
+test('guest memory growth and reuse preserve typed arrays and submitted byte ownership', async () => {
+  const values = [];
+  const guest = await createTestGuest({
+    bytes: bytes('echo'), domains: ['inc'],
+    onMessage: message => values.push(message.payload.value),
+  });
+  const echo = value => guest.send({
+    type: 'inc.channel.event', channelId: 'c1', sender: 'peer',
+    payload: { type: 'echo', value },
+  });
+  const bits = new Uint32Array([0x7fc00001, 0x80000000, 0x3f800000]);
+  echo(new Float32Array(bits.buffer));
+  const large = new Uint8Array(1024 * 1024);
+  large[0] = 9;
+  large[large.length - 1] = 231;
+  echo(large);
+  large.fill(0);
+  for (const Type of [Uint8Array, Uint8ClampedArray, Int8Array, Uint16Array,
+    Int16Array, Uint32Array, Int32Array, Float32Array, Float64Array]) {
+    const input = new Type([4, 5, 6, 7]).subarray(1, 3);
+    echo(input);
+    assert.deepEqual(values.at(-1), input);
+  }
+  assert.deepEqual(new Uint32Array(values[0].buffer), bits);
+  assert.equal(values[1][0], 9);
+  assert.equal(values[1].at(-1), 231);
+  guest.close();
+});
