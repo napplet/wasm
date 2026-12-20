@@ -5,7 +5,7 @@ import { access, mkdir, mkdtemp, readFile, readdir, realpath, rm, truncate, writ
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { finalizeEvent, generateSecretKey, verifyEvent } from 'nostr-tools/pure';
 import { buildWasm, checkWasm } from '@napplet/wasm/build';
@@ -138,13 +138,19 @@ test('CLI resolves output relative to the caller, reproduces templates and repor
   }
 });
 
-test('Cargo compiles one Rust cdylib offline, honors CARGO_TARGET_DIR and reuses a lockfile', async t => {
+async function rustTargetAvailable(t) {
   try {
     const { stdout } = await exec('rustc', ['--print', 'target-libdir', '--target', 'wasm32-unknown-unknown']);
     await access(stdout.trim());
+    return true;
   } catch {
-    return t.skip('Install the Rust wasm32-unknown-unknown target for the Cargo integration test');
+    t.skip('Install the Rust wasm32-unknown-unknown target for the Cargo integration test');
+    return false;
   }
+}
+
+test('Cargo compiles one Rust cdylib offline, honors CARGO_TARGET_DIR and reuses a lockfile', async t => {
+  if (!await rustTargetAvailable(t)) return;
   const projectDir = await directory(t);
   const env = { CARGO_NET_OFFLINE: 'true', CARGO_TARGET_DIR: join(projectDir, 'release artifacts') };
   const configFile = join(projectDir, 'napplet.json');
@@ -174,4 +180,50 @@ crate-type = ["cdylib"]`);
   const lock = join(projectDir, 'Cargo.lock');
   await writeFile(lock, (await readFile(lock, 'utf8')).replace('0.1.0', '0.2.0'));
   await assert.rejects(invoke(projectDir, ['build'], env), /--locked/);
+});
+
+test('Rust source locations omit private paths in both the guest and Git dependencies', async t => {
+  if (!await rustTargetAvailable(t)) return;
+  const project = await directory(t);
+  const dep = await directory(t);
+  const cache = await directory(t);
+  const git = (...args) => exec('git', args, { cwd: dep });
+  await mkdir(join(dep, 'src'));
+  await writeFile(join(dep, 'Cargo.toml'), '[package]\nname="helper"\nversion="1.0.0"\nedition="2021"');
+  await writeFile(join(dep, 'src/lib.rs'), 'pub fn location() -> &\'static str { file!() }');
+  await git('init', '-q');
+  await git('add', '--', 'Cargo.toml', 'src/lib.rs');
+  await git('-c', 'user.name=Test', '-c', 'user.email=test@example.org',
+    'commit', '-qm', 'Local fixture', '--no-gpg-sign', '--no-verify');
+  await writeFile(join(project, 'napplet.json'), JSON.stringify({ ...config, module: undefined }));
+  await writeFile(join(project, 'Cargo.toml'), `[package]
+name="app"
+version="1.0.0"
+edition="2021"
+[lib]
+crate-type=["cdylib"]
+[dependencies]
+helper={git="${pathToFileURL(dep).href}"}`);
+  await mkdir(join(project, 'src'));
+  await writeFile(join(project, 'src/lib.rs'), `
+#[cfg(not(kept))] compile_error!("missing caller rustflags");
+include!(concat!(env!("CARGO_MANIFEST_DIR"), "/src/included.rs"));
+#[no_mangle] pub extern "C" fn napplet_alloc(_: u32) -> u32 { 0 }
+#[no_mangle] pub extern "C" fn napplet_receive(_: u32, _: u32, _: u32) {}
+#[no_mangle] pub extern "C" fn git_site() -> *const u8 { helper::location().as_ptr() }`);
+  await writeFile(join(project, 'src/included.rs'),
+    '#[no_mangle] pub extern "C" fn app_site() -> *const u8 { file!().as_ptr() }');
+  const env = { CARGO_HOME: cache, CARGO_TARGET_DIR: join(project, 'output') };
+  // Populate only this temporary file:// repository, then build offline.
+  await exec('cargo', ['fetch'], { cwd: project, env: { ...process.env, ...env, CARGO_NET_OFFLINE: 'false' } });
+  for (const flags of [
+    { RUSTFLAGS: '--cfg kept', CARGO_ENCODED_RUSTFLAGS: undefined },
+    { RUSTFLAGS: '--ignored', CARGO_ENCODED_RUSTFLAGS: '--cfg\x1fkept\x1f--cfg\x1fflag="with spaces"' },
+  ]) {
+    const built = await invoke(project, ['build', '--json'], { ...env, ...flags, CARGO_NET_OFFLINE: 'true' });
+    const bytes = await readFile(JSON.parse(built.stdout).artifactPath);
+    for (const path of [project, cache, dep]) assert.equal(bytes.includes(path), false);
+    assert.ok(bytes.includes('/cargo/git/checkouts'));
+    assert.ok(bytes.includes('/app/src/included.rs'));
+  }
 });

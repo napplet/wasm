@@ -41,6 +41,10 @@ Set `crate-type = ["cdylib"]` under `[lib]` in `Cargo.toml`. See the [guest SDK]
 
 Commit `Cargo.lock` for reproducible dependency selection. Existing workspace lockfiles are enforced with `--locked`. For an offline build with cached dependencies, set `CARGO_NET_OFFLINE=true`. Set `SOURCE_DATE_EPOCH` to a non-negative integer Unix timestamp in seconds to fix the template's `created_at`. Identical output also depends on the compiler, source and dependencies.
 
+Rust panic locations can include absolute source paths. The builder [remaps paths](https://doc.rust-lang.org/rustc/remap-source-paths.html) for the application, workspace, target directory, direct path dependencies, home directory and Cargo cache across target crates. Inspect your release for private data. Remapping cannot remove arbitrary text embedded by source code or build scripts.
+
+If you normally supply `build.rustflags` or `target.*.rustflags` in Cargo configuration, pass those flags explicitly through `RUSTFLAGS` or `CARGO_ENCODED_RUSTFLAGS` when building a napplet. The builder appends its remaps to the effective environment flags using `CARGO_ENCODED_RUSTFLAGS`. [Cargo gives this variable precedence](https://doc.rust-lang.org/cargo/reference/config.html#buildrustflags) over `RUSTFLAGS` and configuration files.
+
 ### Package another toolchain's module
 
 Add `"module": "build/notes.wasm"` to `napplet.json` and omit `crate`. The module path must resolve inside the project. This path skips Cargo entirely. It accepts a self-contained core module implementing the same ABI and copies its exact bytes after validation. The same import, export, memory, start section and surface checks apply to both build paths.

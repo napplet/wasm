@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import { constants, existsSync } from 'node:fs';
 import { mkdir, mkdtemp, open, realpath, rename, rm, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { promisify } from 'node:util';
 import { MAX_MANIFEST_BYTES, hashBytes, parseManifest } from './manifest.js';
@@ -59,9 +60,9 @@ function validateProject(project) {
   if (project.module && project.crate) throw new Error('Choose either module or crate in napplet.json');
 }
 
-async function cargo(cwd, args) {
+async function cargo(cwd, args, env = process.env) {
   try {
-    const { stdout } = await exec('cargo', args, { cwd, maxBuffer: 16 * 1024 * 1024 });
+    const { stdout } = await exec('cargo', args, { cwd, env, maxBuffer: 16 * 1024 * 1024 });
     return stdout;
   } catch (error) {
     const reason = error.code === 'ENOENT'
@@ -69,6 +70,28 @@ async function cargo(cwd, args) {
       : error.stderr?.trim() || error.message;
     throw new Error(`cargo ${args[0]} failed: ${reason}`, { cause: error });
   }
+}
+
+// Apply remaps to dependencies, too. Panic locations in an rlib are already
+// fixed by the time Cargo calls rustc for the final guest.
+function rustEnvironment(projectDir, metadata, pkg) {
+  const home = homedir();
+  const paths = new Map([
+    [home, '/user'],
+    [resolve(projectDir, process.env.CARGO_HOME || join(home, '.cargo')), '/cargo'],
+    [metadata.target_directory, '/target'],
+    [metadata.workspace_root, '/workspace'],
+    ...pkg.dependencies.filter(dep => dep.path).map(dep => [dep.path, '/deps/' + dep.name]),
+    [projectDir, '/app'],
+  ]);
+  // rustc uses the last matching prefix. Encode each argument separately so
+  // spaces in source paths and previously encoded user flags stay intact.
+  const remaps = [...paths].sort(([a], [b]) => a.length - b.length)
+    .map(([from, to]) => `--remap-path-prefix=${from}=${to}`);
+  if (remaps.some(flag => flag.includes('\x1f'))) throw new Error('Unsupported unit separator in Rust source path');
+  const existing = process.env.CARGO_ENCODED_RUSTFLAGS
+    ?? (process.env.RUSTFLAGS ?? '').split(/\s+/).filter(Boolean).join('\x1f');
+  return { ...process.env, CARGO_ENCODED_RUSTFLAGS: [existing, ...remaps].filter(Boolean).join('\x1f') };
 }
 
 async function compileRust(projectDir, crate) {
@@ -83,14 +106,14 @@ async function compileRust(projectDir, crate) {
     throw new Error('Expected one Cargo cdylib package. Select a workspace member with crate in napplet.json.');
   }
   const [pkg] = candidates;
-  // Pass the linker flag to the guest only. Preserve Cargo config, user rustflags
-  // and CARGO_TARGET_DIR. Cargo reports the actual output even on a cache hit.
+  // Only the guest needs the linker flag. Cargo reports the actual output
+  // even with a custom CARGO_TARGET_DIR or a cache hit.
   const messages = await cargo(projectDir, [
     'rustc', '--release', '--lib', '--target', 'wasm32-unknown-unknown',
     '--manifest-path', pkg.manifest_path, '--message-format=json-render-diagnostics',
     ...(existsSync(join(metadata.workspace_root, 'Cargo.lock')) ? ['--locked'] : []),
     '--', '-C', 'link-arg=--max-memory=67108864',
-  ]);
+  ], rustEnvironment(projectDir, metadata, pkg));
   const artifacts = [];
   for (const line of messages.split('\n')) {
     if (!line.startsWith('{')) continue;
