@@ -1,8 +1,9 @@
-# Screenshots for the WASM Web projection drafts
+# Screenshots for the WASM projection drafts
 
-These are captures of running builds. The image URLs in the draft pull requests use immutable revisions of this branch.
+The draft pull requests link to immutable revisions of this branch. These captures come from local test builds.
 
-- [Preview shell](wasm-preview.png) and [Kehto](kehto-wasm.png) run the same Snake Scoreboard module with storage and theme. The preview loads a trusted local artifact. Kehto verifies a signed test manifest with an ephemeral key.
-- The module is 1,250,052 bytes with SHA-256 `e21d63179f697853ed2c490c41fa59119cdd9afc54fa2b22fe1af5f156ebff39`. The [build source](https://github.com/napplet/wasm/tree/561cc3f7d708a7be5c6aa44ab928cdd1fda20f07/examples/snake) and [Kehto adapter](https://github.com/dskvr/kehto-web/tree/910fb0ab299890939b731de0890561d16ef87434) are under review.
-- [Napplet CLI](web-cli.png) shows an actual recorded terminal session using the standalone binary and the pinned toolkit to compile and check the same Snake module.
+- The [preview shell](wasm-preview.png) and [Kehto](kehto-wasm.png) run the same [Snake Scoreboard module](https://github.com/napplet/wasm/tree/f68a2889b443cfde2e22e3e329beb1b1edd4f2ad/examples/snake) with storage and theme. The preview loads a trusted local artifact. The [Kehto adapter](https://github.com/dskvr/kehto-web/tree/c3d6b88bdc7a3f2b081e27a2b768660bd4f6e7d1) checks a signed test manifest with an ephemeral key.
+- The [Napplet CLI](web-cli.png) capture records the [standalone binary](https://github.com/dskvr/napplet-web/tree/533d4ef34af4585926e84928b1afa649f14f0394/packages/cli) compiling and checking that same module. It is 1,250,624 bytes with SHA-256 `c151453432ddaf0418922e50ad6781aaac9cd873e34fae6c19f4df0d226162d5`.
+- [Native Wasmtime](wasmtime-snake.png) shows the seventh Snake frame from the [cross-platform test](https://github.com/napplet/wasm/pull/1), after changing theme. Its 960 × 600 RGBA bytes have SHA-256 `dc9e1e0f957973a6a5ba39d84fea7f3c241450c560c03b56c132936a559cf350`. Decoding the PNG reproduces every byte. All eight frame hashes match the browser workers.
 - [Wubl Studio](wubl-acid.png) and [Acid surfaces](wubl-surfaces.png) show the original and WASM instruments running together in muted headless Chromium with a silent Web Audio sink. The WASM guest is 171,011 bytes with SHA-256 `cc5773c4a0c9ddd3f115f26614a07d1e19eb3c4f1edc0b07db27427f4bb1e117`.
+- The [Acid chart](wubl-benchmark.png) summarizes the [final 60 trials](https://github.com/sandwichfarm/wubl/blob/c97384b5a2419a548da4f4a7b220cc1fd72267cd/docs/bench-wasm.md) on the [experimental build](https://github.com/sandwichfarm/wubl/tree/f874d26e6776506c2a2319598b3cefa520fc380b). It compares complete integrations, including host and routing costs.
