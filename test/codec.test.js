@@ -85,6 +85,23 @@ test('binary data uses only the visible range and neither side retains mutable a
   assert.deepEqual(bytes, fromHex('0102').buffer);
 });
 
+test('shadowed view properties cannot expand the visible range or substitute a buffer', () => {
+  const view = Uint8Array.of(255, 0x41, 12, 255).subarray(1, 3);
+  Object.defineProperties(view, {
+    byteOffset: { value: 0 }, byteLength: { value: 4 },
+    buffer: { get() { throw new Error('unexpected getter'); } },
+    [Symbol.toStringTag]: { value: 'Int16Array' },
+  });
+  assert.deepEqual(roundTrip(view), Uint8Array.of(0x41, 12));
+  assert.deepEqual(decode(view), Uint8Array.of(12).buffer);
+  assert.throws(() => encode(Object.create(ArrayBuffer.prototype)), TypeError);
+  const resizable = new ArrayBuffer(4, { maxByteLength: 8 });
+  const fixed = new Uint8Array(resizable, 0, 4);
+  resizable.resize(1);
+  assert.throws(() => encode(fixed), TypeError);
+  assert.deepEqual(roundTrip(new Uint8Array(0)), new Uint8Array(0));
+});
+
 test('map keys are exact text and cannot change the prototype', () => {
   const value = { ['__proto__']: { test: true }, constructor: false, '': 1, e: 2, '\ufeffe': 3 };
   const decoded = roundTrip(value);

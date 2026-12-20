@@ -10,7 +10,20 @@ const types = new Map([
   [69, Uint16Array], [77, Int16Array], [70, Uint32Array], [78, Int32Array],
   [85, Float32Array], [86, Float64Array],
 ]);
-const tags = new Map([...types].map(([tag, Type]) => [Type.prototype, tag]));
+const tags = new Map([...types].map(([tag, Type]) => [Type.name, tag]));
+const typed = Object.getOwnPropertyDescriptors(Object.getPrototypeOf(Uint8Array.prototype));
+const brand = typed[Symbol.toStringTag].get;
+const bufferSize = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, 'byteLength').get;
+
+// Read the actual view range. Shadowed properties must never select unrelated
+// bytes from the backing store. The ArrayBuffer getter rejects shared memory.
+function viewBytes(value) {
+  const buffer = typed.buffer.get.call(value);
+  bufferSize.call(buffer);
+  const size = typed.byteLength.get.call(value);
+  if (!size) Uint8Array.prototype.values.call(value); // Reject detached or out-of-bounds views.
+  return new Uint8Array(buffer, typed.byteOffset.get.call(value), size);
+}
 
 function invalid(message) {
   throw new TypeError('Invalid projection CBOR: ' + message);
@@ -105,15 +118,14 @@ export function encode(value) {
       // TextEncoder alone would silently replace unpaired surrogates.
       if (/[\ud800-\udfff]/u.test(item)) invalid('unpaired surrogate');
       writeBytes(3, utf8.encode(item));
-    } else if (item instanceof ArrayBuffer) {
-      writeBytes(2, new Uint8Array(item));
     } else if (ArrayBuffer.isView(item)) {
-      const tag = tags.get(Object.getPrototypeOf(item));
-      if (!tag || !(item.buffer instanceof ArrayBuffer)) invalid('unsupported view');
+      const tag = tags.get(brand.call(item));
+      if (!tag) invalid('unsupported view');
       checkItems(depth + 1, ++items);
       header(6, tag);
-      writeBytes(2, new Uint8Array(item.buffer, item.byteOffset, item.byteLength),
-        types.get(tag).BYTES_PER_ELEMENT);
+      writeBytes(2, viewBytes(item), types.get(tag).BYTES_PER_ELEMENT);
+    } else if (item instanceof ArrayBuffer) {
+      writeBytes(2, new Uint8Array(item, 0, bufferSize.call(item)));
     } else if (typeof item === 'object') {
       if (active.has(item)) invalid('cyclic value');
       active.add(item);
@@ -155,9 +167,8 @@ function half(bits) {
 
 /** Decode exactly one value. No output retains views into guest memory. */
 export function decode(bytes) {
-  if (!(bytes instanceof Uint8Array) || !(bytes.buffer instanceof ArrayBuffer)) {
-    invalid('expected an unshared byte sequence');
-  }
+  if (brand.call(bytes) !== 'Uint8Array') invalid('expected a byte sequence');
+  bytes = viewBytes(bytes);
   checkSize(bytes.byteLength);
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let pos = 0;
