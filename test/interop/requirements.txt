@@ -1,0 +1,3 @@
+# Dev dependencies for the independent native interoperability test only.
+wasmtime==51.0.0
+cbor2==6.3.0

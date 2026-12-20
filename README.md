@@ -18,7 +18,7 @@ npm run preview
 
 Open the loopback address the command prints. The [preview shell](examples/preview) serves your chosen local build, keeps storage in memory and shows requests as they pass between shell and guest. Turn off `theme` to use the guest's own colors. Turn off `storage` to see admission fail before the guest starts. Restore it and press Space to play.
 
-![Snake Scoreboard and the preview shell's contract and message inspector](https://raw.githubusercontent.com/napplet/wasm/6df4043ac03e615b54857b1ff5f554eab5d7f585/wasm-preview.png)
+![Snake Scoreboard and the preview shell's contract and message inspector](https://raw.githubusercontent.com/napplet/wasm/008ae263221d5bccc9d66ec49a5f5b805cd50ce7/wasm-preview.png)
 
 The [Snake port](examples/snake) uses storage, theme, identity, outbox and resource. It works offline with storage alone. The local preview never signs or publishes a score. For the 162-byte headless guest from the [draft](https://github.com/napplet/naps/blob/c10e73c8ed0e81bc3e2421a3f336eed4defadb39/projections/wasm.md), run these commands instead.
 
@@ -26,6 +26,10 @@ The [Snake port](examples/snake) uses storage, theme, identity, outbox and resou
 SOURCE_DATE_EPOCH=1 node examples/theme-reader/build.mjs
 npm run preview -- examples/theme-reader/dist
 ```
+
+## Test portability
+
+The [native test host](test/interop) loads those same two local modules in Wasmtime without a JavaScript engine. The comparison replays identical inputs in Chromium, Firefox and WebKit. It checks every NAP request, animation request, accessibility record and frame hash. The native fixture tests known guest builds. The browser package provides the complete installer-facing checks and interruptible workers.
 
 ## Build a guest
 

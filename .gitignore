@@ -4,3 +4,5 @@ dist/
 *.tgz
 test-results/
 .DS_Store
+.venv/
+__pycache__/

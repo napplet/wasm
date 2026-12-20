@@ -58,8 +58,9 @@ Every guest owns a private memory. The host takes a copy before accepting a subm
 | Check | What it establishes |
 | --- | --- |
 | [162-byte WAT guest](../examples/theme-reader) and [independent Node host](../test/interop/headless.mjs) | Another implementer can reproduce boot, required-contract refusal and the exact theme request from the draft alone. The fixture ignores the reply and push. |
+| [Wasmtime and browser workers](../test/interop) | Identical local module hashes, requests, native actions and eight complete RGBA frame digests across hosts with independent CBOR codecs. |
 | [Rust Echo and Swatch](../guest/examples) | Binary channels, shell readiness, optional theme, frame delivery and input work across the language boundary. |
 | [Snake Scoreboard](../examples/snake) and [Kehto](https://github.com/kehto/web/pull/573) | The same guest runs in two shells, with local trust in the preview and signed test metadata in Kehto. |
 | [Wubl Acid comparison](https://github.com/sandwichfarm/wubl/pull/177) | A high-rate application can reuse INC, provide its own control surface and compare exact sample buffers under load. Audio-specific messages and clocks belong to the application. |
 
-A second full visual binding, tested assistive technology coverage and a portable intent catalog agreement remain useful before freezing a stable version. The current experiments give independent evidence for a subset of the protocol. They cannot certify every shell or domain.
+A production native shell, tested assistive technology coverage and a portable intent catalog agreement remain useful before freezing a stable version. The current experiments give independent evidence for a subset of the protocol. They cannot certify every shell or domain.
