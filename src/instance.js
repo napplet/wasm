@@ -1,4 +1,4 @@
-import { decodeWithBudget, MAX_BYTES, MAX_ITEMS } from './codec.js';
+import { decodeWithBudget, encode, MAX_BYTES, MAX_ITEMS } from './codec.js';
 import { validateUi } from './ui.js';
 import { MAX_MANIFEST_BYTES } from './manifest.js';
 
@@ -33,6 +33,16 @@ function normalized(message) {
   }
 }
 
+// A routed topic adds a sender and may expand narrow scalar floats when the
+// shell re-encodes the delivery. Allow 256 UTF-8 bytes for the endpoint ID.
+// For smaller packets even expanding every binary16 number to binary64 fits.
+function checkTopic(value, size, items) {
+  if (items <= MAX_ITEMS - 2 && size + 6 * items + 270 <= MAX_BYTES) return;
+  const event = { type: 'inc.event', topic: value.topic, sender: 'x'.repeat(256) };
+  if (Object.hasOwn(value, 'payload')) event.payload = value.payload;
+  encode(event);
+}
+
 /**
  * The caller validates the module and controls the execution deadline. Only
  * used inside the dedicated worker or the explicitly trusted test harness.
@@ -58,6 +68,7 @@ export function instantiate(module, domains) {
     const bytes = view(ptr, len);
     if (bytes.length > MAX_BYTES - sentBytes || (!ui && turn.messages.length >= 128)) return BUSY;
     try {
+      const remaining = budget.remaining;
       const value = decodeWithBudget(bytes, budget);
       if (ui) {
         turn.ui = validateUi(value);
@@ -66,6 +77,7 @@ export function instantiate(module, domains) {
         if (!domain) return MALFORMED;
         if (!exposed.has(domain)) return UNAVAILABLE;
         if (value.type === 'shell.ready' || !normalized(value)) return MALFORMED;
+        if (value.type === 'inc.emit') checkTopic(value, bytes.length, remaining - budget.remaining);
         turn.messages.push(value);
       }
       sentBytes += bytes.length;
