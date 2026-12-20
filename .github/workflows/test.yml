@@ -1,0 +1,43 @@
+name: Projection tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  projection:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: rustup target add wasm32-unknown-unknown
+      - run: npm run type-check
+      - run: npm test
+      - name: Build the reference guest
+        run: |
+          SOURCE_DATE_EPOCH=1 node examples/theme-reader/build.mjs
+          node bin/napplet-wasm.mjs check examples/theme-reader/dist
+      - name: Check the Rust SDK against the JavaScript binding
+        run: |
+          cargo test --manifest-path guest/Cargo.toml --locked --all-features
+          RUSTFLAGS='-C link-arg=--max-memory=67108864' cargo build --manifest-path guest/Cargo.toml --locked --target wasm32-unknown-unknown --release --examples
+          node --test guest/tests/interop.mjs
+      - name: Build and drive Snake in the preview shell
+        run: |
+          cargo test --manifest-path examples/snake/Cargo.toml --locked
+          npm run build:snake
+          node bin/napplet-wasm.mjs check examples/snake/dist
+          node --test examples/snake/test.mjs examples/preview/test.mjs
+          node examples/snake/browser.mjs

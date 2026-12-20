@@ -22,7 +22,7 @@ test('UI is a bounded, closed data model', () => {
 });
 
 test('browser surfaces', async t => {
-  const browser = await chromium.launch({ headless: true, args: ['--mute-audio'] });
+  const browser = await chromium.launch({ headless: true, args: ['--mute-audio', '--disable-audio-output'] });
   t.after(() => browser.close());
   const files = new Map();
   for (const name of ['surface.js', 'ui.js']) {

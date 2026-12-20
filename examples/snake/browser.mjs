@@ -11,7 +11,7 @@ if (destination) await mkdir(destination, { recursive: true });
 const { server, url } = await preview();
 let browser;
 try {
-  browser = await chromium.launch({ headless: true, args: ['--mute-audio'] });
+  browser = await chromium.launch({ headless: true, args: ['--mute-audio', '--disable-audio-output'] });
   const page = await browser.newPage({ viewport: { width: 900, height: 600 }, hasTouch: true });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
