@@ -86,6 +86,8 @@ Call `endpoint.send(message)` for results and pushes. Call `endpoint.close()` or
 
 ## What crosses the boundary
 
+[Design choices and tradeoffs](docs/design.md) covers the carrier, artifact identity, rendering costs and the alternatives evaluated for this experiment.
+
 The browser compiles a core wasm32 module after verification and static ABI checks. Each instance runs in a dedicated interruptible worker. The module supplies a bounded memory, `napplet_alloc` and `napplet_receive`. Its only possible imports are `napplet_v1.has`, `send`, `present`, `request_frame` and `ui`. The host supplies no guest script, injected API, direct network, filesystem or DOM access.
 
 - NAP envelopes retain their `type`, request IDs and domain-specific bodies. The [bounded CBOR encoding](https://www.rfc-editor.org/rfc/rfc8949.html) preserves bytes, negative zero and [typed arrays](https://www.rfc-editor.org/rfc/rfc8746.html). The same transport works for text and binary messages.
@@ -104,6 +106,8 @@ The browser compiles a core wasm32 module after verification and static ABI chec
 | Outbound work per turn | 128 guest envelopes, 8 MiB of encoded messages and UI combined, one frame |
 | Delivery queue and asynchronous dispatch | 256 queued deliveries or 16 MiB, 256 outstanding dispatches |
 | Boot and each later delivery | 3 seconds by default, configurable via `timeoutMs` |
+
+Before sending an INC topic, check the exact routed event with `endpoint.canDeliver(event)` for every live subscriber. Cancel the fan-out if any check fails. The check is synchronous and reserves no space. Before startup, `prepared.canDeliver` only checks declarations and the wire representation. A refused `inc.channel.opened` or `inc.channel.event` throws synchronously so the router can fail the open or close the affected channel with a reason. The queue keeps an extra 32 positions and 64 KiB for ordered terminal notifications.
 
 Topic emission reserves enough room for a routed INC event with a sender ID of up to 256 UTF-8 bytes. Hosts with larger identifiers or stricter limits must check the actual recipient envelope before routing. Host limits and per-channel failure rules still apply. The test-only `@napplet/wasm/testing` entry point runs trusted fixtures in process without a watchdog. Never use it to load an untrusted module.
 

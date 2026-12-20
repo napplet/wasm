@@ -178,3 +178,88 @@ test('a rejected asynchronous dispatch closes its own endpoint without replay', 
   });
   assert.deepEqual(result, ['dispatch unavailable', 1]);
 });
+
+test('INC checks the exact routed payload and a rejected channel leaves its sibling usable', async t => {
+  const page = await load(t, echo, [['R', 'inc'], ['O', 'theme']]);
+  const result = await page.evaluate(async () => {
+    const { ready } = window;
+    const done = Promise.withResolvers();
+    const seen = [];
+    const endpoint = await ready.start({
+      domains: ['inc'],
+      onMessage(message) {
+        seen.push(message);
+        if (message.payload === 'still open') done.resolve();
+      },
+      onClose: error => { if (error) done.reject(error); },
+    });
+    const topic = { type: 'inc.event', topic: 't', sender: 'host' };
+    const probes = [
+      { ...topic, payload: new Float32Array([0.75]) },
+      { ...topic, payload: new Date() },
+      { ...topic, payload: new Uint8Array(8 * 1024 * 1024) },
+      { type: 'theme.changed' },
+      { type: 'other.message' },
+    ];
+    const checks = probes.map(m => [ready.canDeliver(m), endpoint.canDeliver(m)]);
+    for (const channelId of ['a', 'b']) {
+      endpoint.send({ type: 'inc.channel.opened', channelId, peer: 'host' });
+    }
+    const event = { type: 'inc.channel.event', sender: 'host' };
+    let refused = false;
+    try { endpoint.send({ ...event, channelId: 'a', payload: new Date() }); }
+    catch { refused = true; }
+    endpoint.send({ type: 'inc.channel.closed', channelId: 'a', reason: 'delivery failed' });
+    endpoint.send({ ...event, channelId: 'b', payload: 'still open' });
+    await done.promise;
+    endpoint.close();
+    return { checks, refused, seen, retired: !endpoint.canDeliver(topic) };
+  });
+  assert.deepEqual(result, {
+    checks: [[true, true], [false, false], [false, false], [true, false], [false, false]],
+    refused: true, retired: true,
+    seen: [
+      { type: 'inc.channel.opened', channelId: 'a', peer: 'host' },
+      { type: 'inc.channel.opened', channelId: 'b', peer: 'host' },
+      { type: 'inc.channel.closed', channelId: 'a', reason: 'delivery failed' },
+      { type: 'inc.channel.event', sender: 'host', channelId: 'b', payload: 'still open' },
+    ],
+  });
+});
+
+test('a full ordinary queue still accepts ordered channel closures', async t => {
+  const page = await load(t, echo, [['R', 'inc']]);
+  const result = await page.evaluate(async () => {
+    const done = Promise.withResolvers();
+    const seen = [];
+    const endpoint = await window.ready.start({
+      domains: ['inc'],
+      onMessage(message) {
+        seen.push(message.payload ?? message.channelId);
+        if (message.channelId === 'closed-31') done.resolve();
+      },
+      onClose: error => { if (error) done.reject(error); },
+    });
+    const incoming = { type: 'inc.channel.event', sender: 'host', channelId: 'busy' };
+    for (let i = 0; i < 257; i++) endpoint.send({ ...incoming, payload: i });
+    const full = !endpoint.canDeliver(incoming);
+    const refused = [];
+    for (const type of ['inc.channel.event', 'inc.channel.opened']) {
+      try { endpoint.send({ ...incoming, type }); } catch { refused.push(type); }
+    }
+    for (let i = 0; i < 32; i++) {
+      endpoint.send({ type: 'inc.channel.closed', channelId: 'closed-' + i, reason: 'delivery failed' });
+    }
+    await done.promise;
+    const drained = endpoint.canDeliver(incoming);
+    endpoint.close();
+    return { full, refused, seen, drained };
+  });
+  assert.equal(result.full, true);
+  assert.deepEqual(result.refused, ['inc.channel.event', 'inc.channel.opened']);
+  assert.deepEqual(result.seen, [
+    ...Array.from({ length: 257 }, (_, i) => i),
+    ...Array.from({ length: 32 }, (_, i) => 'closed-' + i),
+  ]);
+  assert.equal(result.drained, true);
+});

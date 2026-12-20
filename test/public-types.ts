@@ -18,7 +18,8 @@ const endpoint = await prepared.start({
   domains: prepared.manifest.required,
   canvas, onMessage: dispatch, workerFactory: () => new Worker('trusted.js', { type: 'module' }),
 });
-endpoint.send({ type: 'theme.changed', theme: {} });
+const update: Envelope = { type: 'theme.changed', theme: {} };
+if (prepared.canDeliver(update) && endpoint.canDeliver(update)) endpoint.send(update);
 endpoint.close();
 
 const local = await prepareWasm({ bytes, manifest: build.manifest, trustedLocalHash: build.hash });

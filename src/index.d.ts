@@ -32,12 +32,17 @@ export interface StartOptions {
 export interface WasmEndpoint {
   readonly manifest: WasmManifest;
   readonly domains: readonly string[];
+  /** Check exposure, encodability and queue room now. Does not reserve space. */
+  canDeliver(message: Envelope): boolean;
+  /** A refused INC channel delivery throws without retiring unrelated channels. */
   send(message: Envelope): void;
   close(): void;
 }
 
 export interface PreparedWasm {
   readonly manifest: WasmManifest;
+  /** Check declarations and encoding before startup. Does not authorize delivery. */
+  canDeliver(message: Envelope): boolean;
   start(options: StartOptions): Promise<WasmEndpoint>;
 }
 

@@ -6,6 +6,18 @@ import { validateModule, MAX_MODULE_BYTES } from './validate.js';
 
 export { parseManifest, hashBytes } from './manifest.js';
 
+// The router checks every subscriber before starting a topic fan-out. A
+// preflight never posts to a worker, grants a domain or reserves a queue slot.
+function canDeliver(message, domains, room) {
+  try {
+    if (!domains.includes(domainOf(message))) return false;
+    const size = encode(message).byteLength;
+    return !room || room(message, size);
+  } catch {
+    return false;
+  }
+}
+
 export async function prepareWasm(options) {
   const { bytes, manifest: input } = options;
   if (!(bytes instanceof Uint8Array) || !(bytes.buffer instanceof ArrayBuffer) ||
@@ -18,8 +30,10 @@ export async function prepareWasm(options) {
   await verifyArtifact(manifest, snapshot, options);
   validateModule(snapshot, manifest.surface);
   const module = await WebAssembly.compile(snapshot);
+  const declared = [...manifest.required, ...manifest.optional];
   return Object.freeze({
     manifest,
+    canDeliver: message => canDeliver(message, declared),
     async start(options) {
       const offered = new Set(options.domains);
       const missing = manifest.required.filter(domain => !offered.has(domain));
@@ -96,28 +110,47 @@ function start(module, manifest, domains, {
     worker.postMessage(turn, [turn.data.buffer]);
   }
 
+  function room(message, size) {
+    // Preserve ordering when ordinary capacity runs out. Reserve a bounded
+    // tail for 32 channel closures, including a reason, after a failed handoff.
+    const terminal = message.type === 'inc.channel.closed';
+    return !busy || (queue.length < 256 + (terminal ? 32 : 0) &&
+      queuedBytes + size <= 2 * MAX_BYTES + (terminal ? 65536 : 0));
+  }
+
   function enqueue(kind, value) {
     if (closed) throw new Error('WASM endpoint closed');
+    let data;
     try {
-      const data = encode(value);
-      if (!busy) {
-        post({ kind, data });
-      } else {
-        if (queue.length >= 256 || queuedBytes + data.length > 2 * MAX_BYTES) {
-          throw new Error('WASM delivery queue full');
-        }
-        queue.push({ kind, data });
-        queuedBytes += data.length;
-      }
+      data = encode(value);
+      if (!room(value, data.length)) throw new Error('WASM delivery queue full');
     } catch (error) {
+      // A refused open or channel event is reported synchronously so the
+      // router can fail the open or close only the affected channel. A topic
+      // router should have already checked every recipient with canDeliver.
+      const refused = kind === 1 && (value.type === 'inc.channel.event' ||
+        value.type === 'inc.channel.opened' || value.type === 'inc.event');
+      if (!refused) fail(error);
+      if (kind === 1) throw error;
+      return;
+    }
+    if (busy) {
+      queue.push({ kind, data });
+      queuedBytes += data.length;
+      return;
+    }
+    try {
+      post({ kind, data });
+    } catch (error) {
+      // A broken worker port makes every delivery impossible.
       fail(error);
-      // DOM listeners have no caller to receive an exception. onClose reports it.
       if (kind === 1) throw error;
     }
   }
 
   const endpoint = Object.freeze({
     domains, manifest, close: () => stop(),
+    canDeliver: message => !closed && canDeliver(message, domains, room),
     send(message) {
       if (closed) throw new Error('WASM endpoint closed');
       if (!domains.includes(domainOf(message))) throw new Error('Unexpected WASM delivery domain');
