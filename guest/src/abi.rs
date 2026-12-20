@@ -56,7 +56,7 @@ fn to_value(message: &(impl Serialize + ?Sized)) -> Result<Value, Error> {
     Value::serialized(message).map_err(|_| Error::Invalid)
 }
 
-fn encode(value: &Value) -> Result<Vec<u8>, Error> {
+pub(crate) fn encode(value: &Value) -> Result<Vec<u8>, Error> {
     let mut bytes = Vec::new();
     ciborium::into_writer(value, &mut bytes).map_err(|_| Error::Invalid)?;
     if bytes.len() > MAX_ITEM {

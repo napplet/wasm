@@ -91,6 +91,28 @@ fn read_best_score() -> Result<(), Error> {
 
 The domain helpers follow [INC](https://github.com/napplet/naps/blob/005a70f/naps/NAP-INC.md), [INTENT](https://github.com/napplet/naps/blob/005a70f/naps/NAP-INTENT.md), [SHELL](https://github.com/napplet/naps/blob/005a70f/naps/NAP-SHELL.md) and [THEME](https://github.com/napplet/naps/blob/005a70f/naps/NAP-THEME.md) at `napplet/naps@005a70f`. The storage example uses the [STORAGE draft](https://github.com/napplet/naps/pull/3) at `4f4cf0c`.
 
+### Claiming channels later
+
+The raw `Napplet::message` callback receives every channel envelope from boot. If the application needs to claim channels later, store an `inc::channel::Inbox` in its state and call `inbox.receive(&message)` from the first callback onward. `Ok(false)` leaves unrelated envelopes, including list snapshots, for the rest of the application. Handle errors explicitly. The caller still has the original envelope.
+
+```rust
+use napplet_wasm::inc::channel::{ChannelHandle, Inbox, Opening};
+
+fn claim_next(inbox: &mut Inbox) -> Option<Result<ChannelHandle, String>> {
+    Some(match inbox.next_opening()? {
+        Opening::Inbound(handle) => Ok(handle),
+        Opening::Outbound { id, result } => {
+            // Correlate id with the request passed to channel::open(id, target).
+            result.map_err(|reason| format!("open {id} failed: {reason}"))
+        }
+    })
+}
+```
+
+Keep the returned handle. Its `id()` and `peer()` are opaque runtime identifiers. `next_message()` drains complete event envelopes in order, even after closure. Check `closed()` for the persistent terminal envelope and its optional `reason`. Clones share a queue. `emit(payload)` sends to the peer and `close()` requests teardown. Dropping a handle sends nothing.
+
+`Inbox::default()` allows 64 pending events and 1 MiB of encoded event data per channel. Configure both with `Inbox::new(max_events, max_bytes)`. On overflow it retains queued events, sets `limit_reason()`, requests closure of that channel and returns `Error::OverBudget`. If submission fails it returns that transport error instead and the caller can retry `close()`. The guest can only send a channel ID in a close request. The runtime supplies the terminal reason to peers. Drain openings promptly and respect the shell's channel limits, since openings themselves stay queued until claimed.
+
 ## Surface
 
 Pass a complete tightly packed, top-left-origin, straight-alpha sRGB frame to `present(width, height, rgba)`. The host copies pixels synchronously and scales the frame to the viewport. Each side is 1–4,096 pixels, with at most 4,194,304 pixels total. Use any renderer that produces these bytes. `Pixels` offers clipped primitives and optional 8×8 text via the `font` feature.

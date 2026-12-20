@@ -6,6 +6,7 @@
 
 mod abi;
 pub mod convention;
+mod inbox;
 #[cfg(feature = "intent")]
 pub mod intent;
 mod pixels;
@@ -94,7 +95,13 @@ pub mod inc {
 
     /// Keep the runtime-assigned channel ID opaque.
     pub mod channel {
+        pub use crate::inbox::{ChannelHandle, Inbox, Opening};
         use crate::{abi::submit, record, Error, Value};
+
+        /// Request a channel to an opaque endpoint. Match the result by `id`.
+        pub fn open(id: &str, target: &str) -> Result<(), Error> {
+            submit(&record! { "type" => "inc.channel.open", "id" => id, "target" => target })
+        }
 
         /// Emit on an open channel.
         pub fn emit(channel_id: &str, payload: impl Into<Value>) -> Result<(), Error> {
