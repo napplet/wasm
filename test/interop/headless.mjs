@@ -1,5 +1,5 @@
 // Independent test binding for the single trusted, hash-pinned draft example.
-// No production runtime imports. Run with node test/interop/headless.mjs path/to/wasm-web.md.
+// No production runtime imports. Run with node test/interop/headless.mjs path/to/wasm.md.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
@@ -49,7 +49,7 @@ if (!isMainThread) {
     inbox = undefined;
   });
 } else {
-  const path = process.argv[2] ?? new URL('../../../naps/projections/wasm-web.md', import.meta.url);
+  const path = process.argv[2] ?? new URL('../../../naps/projections/wasm.md', import.meta.url);
   const draft = (await readFile(path, 'utf8')).split('## Interoperability example')[1];
   const bytes = Buffer.from(draft.match(/```text\s+([0-9a-f\s]+)```/)[1].replace(/\s/g, ''), 'hex');
   const [event, request, reply, push] = [...draft.matchAll(/```json\s+([^\x60]+)```/g)]

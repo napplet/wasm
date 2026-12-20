@@ -1,7 +1,7 @@
 {
   "name": "@napplet/wasm",
   "version": "0.1.0-experimental.0",
-  "description": "Build and host standalone WASM Web napplets",
+  "description": "Build and host standalone WASM napplets",
   "type": "module",
   "license": "MIT",
   "repository": "github:napplet/wasm",

@@ -1,4 +1,4 @@
-//! Rust guest bindings for the experimental WASM Web projection.
+//! Rust guest bindings for the experimental WASM projection.
 //!
 //! Implement [`Napplet`] on a default-constructible type and call [`export!`] once.
 //! [`send`] and the small domain helpers report synchronous transport acceptance.

@@ -1,8 +1,8 @@
-# WASM Web napplets
+# WASM projection toolkit
 
-A napplet is a self-contained WebAssembly module that asks its shell for capabilities through [NAP contracts](https://github.com/napplet/naps). Its interface can be as simple as a color swatch or as elaborate as a game. The guest draws its own pixels and decides how to interact. A headless guest needs no canvas.
+A WASM napplet is a self-contained WebAssembly module that asks its shell for capabilities through [NAP contracts](https://github.com/napplet/naps). Its interface can be as simple as a color swatch or as elaborate as a game. The guest draws its own pixels and decides how to interact. A headless guest needs no display.
 
-This repository implements the experimental [WASM Web projection](https://github.com/napplet/naps/pull/169). It includes a browser runtime, a Rust guest SDK, a build and inspection CLI, and test fixtures. The runtime has no third-party JavaScript dependencies. The draft uses `napplet-wasm/1` and may change before release.
+This repository implements the experimental [WASM projection](https://github.com/napplet/naps/pull/169). The same module and manifest work on any host that implements the ABI, the requested surface and the required contracts. This repository includes a Rust guest SDK, a build and inspection CLI, test fixtures and a browser binding with no third-party JavaScript dependencies. The draft uses `napplet-wasm/1` and may change before release.
 
 ## Try Snake Scoreboard
 
@@ -20,7 +20,7 @@ Open the loopback address the command prints. The [preview shell](examples/previ
 
 ![Snake Scoreboard and the preview shell's contract and message inspector](https://raw.githubusercontent.com/napplet/wasm/6df4043ac03e615b54857b1ff5f554eab5d7f585/wasm-preview.png)
 
-The [Snake port](examples/snake) uses storage, theme, identity, outbox and resource. It works offline with storage alone. The local preview never signs or publishes a score. For the 162-byte headless guest from the [draft](https://github.com/napplet/naps/blob/6ca494ce66a7ad51e124ff3519d4414d078cbd57/projections/wasm-web.md), run these commands instead.
+The [Snake port](examples/snake) uses storage, theme, identity, outbox and resource. It works offline with storage alone. The local preview never signs or publishes a score. For the 162-byte headless guest from the [draft](https://github.com/napplet/naps/blob/c10e73c8ed0e81bc3e2421a3f336eed4defadb39/projections/wasm.md), run these commands instead.
 
 ```sh
 SOURCE_DATE_EPOCH=1 node examples/theme-reader/build.mjs
@@ -47,7 +47,7 @@ For a distributed release, provide an HTTPS artifact `url` and sign the complete
 
 See [Build and check](docs/build.md) for all commands, options and signature states. A structural CLI check alone cannot establish publisher identity.
 
-## Add a shell
+## Add a browser shell
 
 The package exports ESM and TypeScript declarations. During the draft, use a checkout or an immutable Git revision. The following browser example hosts the signed version of the theme reader. The caller supplies the bounded bytes and signed event, and installs `nostr-tools` for signature verification.
 
@@ -121,4 +121,4 @@ node --test examples/preview/test.mjs examples/snake/test.mjs
 node examples/snake/browser.mjs
 ```
 
-The example tests expect `npm run build:snake` first. The [SDK tests](guest/README.md#verify-the-sdk) compile and execute the Rust fixtures. The [CI workflow](.github/workflows/test.yml) runs both suites. For an independent check of the published headless fixture, run `node test/interop/headless.mjs /path/to/naps/projections/wasm-web.md`. That small test host accepts only the pinned example and imports no runtime code. It checks ordered delivery and the exact request. The example itself ignores the result and push.
+The example tests expect `npm run build:snake` first. The [SDK tests](guest/README.md#verify-the-sdk) compile and execute the Rust fixtures. The [CI workflow](.github/workflows/test.yml) runs both suites. For an independent check of the published headless fixture, run `node test/interop/headless.mjs /path/to/naps/projections/wasm.md`. That small test host accepts only the pinned example and imports no runtime code. It checks ordered delivery and the exact request. The example itself ignores the result and push.

@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 rust-version = "1.88"
 license = "MIT"
-description = "Guest SDK for the experimental WASM Web projection of Nostr Applet Protocol contracts"
+description = "Guest SDK for the experimental WASM projection of Nostr Applet Protocol contracts"
 repository = "https://github.com/napplet/wasm"
 
 [features]

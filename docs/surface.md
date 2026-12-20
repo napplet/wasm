@@ -1,6 +1,6 @@
-# Drawing and input
+# Drawing and input in a browser shell
 
-A guest with `surface: "rgba8"` chooses every pixel. You can render a text editor, a chart, an instrument, or your own GPU-independent graphics engine into the same row-major buffer. Layout, hit testing, font selection, and drawing all belong to the guest. The shell supplies a canvas, input for that surface, and optional native accessibility controls. A guest with `surface: "none"` has no drawing or input imports.
+A guest with `surface: "rgba8"` chooses every pixel. You can render a text editor, a chart, an instrument, or your own GPU-independent graphics engine into the same row-major buffer. Layout, hit testing, font selection, and drawing all belong to the guest. The portable interface consists of RGBA8 rows, input records and accessibility actions. The browser binding maps these to a canvas, focused input and native accessibility controls. A native shell can use a window or framebuffer and its own input facilities. A guest with `surface: "none"` has no drawing or input imports.
 
 ## Mounting a surface
 
