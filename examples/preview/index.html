@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Napplet · WASM preview</title>
+  <link rel="stylesheet" href="/preview.css">
+  <script type="module" src="/preview.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+        <path fill="currentColor" d="M1 1h10v10H1zM15 1h10v10H15zM1 15h10v10H1z"/>
+        <circle fill="currentColor" cx="20" cy="20" r="5"/>
+      </svg>
+      Napplet <span>WASM preview</span>
+    </div>
+    <div class="tools">
+      <button id="theme" type="button">Light theme</button>
+      <button id="restart" type="button">Restart</button>
+    </div>
+  </header>
+  <main>
+    <section class="view">
+      <div class="bar"><h1 id="title">Loading module</h1><span id="state" role="status">Verifying</span></div>
+      <div id="viewport"><canvas hidden></canvas><p id="notice"></p></div>
+    </section>
+    <aside aria-label="Shell inspector">
+      <section>
+        <h2>Contracts</h2>
+        <div id="contracts"></div>
+        <p>Changes restart the guest. Storage lasts until you reload this page.</p>
+      </section>
+      <section class="messages">
+        <h2>Messages</h2>
+        <ol id="log" aria-label="Last eight messages"></ol>
+      </section>
+      <section class="artifact">
+        <h2>Local artifact</h2>
+        <div id="meta"></div>
+        <code id="digest"></code>
+      </section>
+    </aside>
+  </main>
+</body>
+</html>

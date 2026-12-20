@@ -1,0 +1,56 @@
+* { box-sizing: border-box }
+:root {
+  color-scheme: dark;
+  --line: #313738;
+  --muted: #a4afae;
+  --green: #b0f668;
+  background: #101314;
+  color: #f2f5f4;
+  font: 14px/1.45 system-ui, sans-serif;
+}
+body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column }
+header, .brand, .tools, .bar, #contracts label, #log li { display: flex; align-items: center }
+header, .bar, #contracts label { justify-content: space-between }
+header { padding: 18px 26px; border-bottom: 1px solid var(--line); gap: 12px; flex-wrap: wrap }
+.brand { font-weight: 680; font-size: 19px; letter-spacing: -.5px; gap: 10px }
+.brand svg { color: var(--green) }
+.brand span { padding-left: 14px; margin-left: 4px; border-left: 1px solid #49504f; font-size: 15px; color: var(--muted); font-weight: 450; letter-spacing: 0 }
+.tools { gap: 8px }
+button { font: inherit; font-size: 13px; font-weight: 580; background: #202526; color: inherit; border: 1px solid #394142; border-radius: 7px; padding: 7px 14px; cursor: pointer }
+button:hover { background: #313839 }
+button:disabled { opacity: .5; cursor: default }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 286px; padding: 24px; gap: 20px; flex: 1 }
+.view, aside { background: #191d1e; border: 1px solid var(--line); border-radius: 12px; overflow: hidden }
+.view { display: flex; flex-direction: column }
+.bar { gap: 12px; padding: 15px 20px; border-bottom: 1px solid var(--line) }
+h1 { margin: 0; font-size: 16px; font-weight: 625; overflow-wrap: anywhere }
+#state { font-size: 12px; color: var(--muted) }
+#state[data-live] { color: var(--green) }
+#state::before { content: ''; display: inline-block; width: 7px; height: 7px; background: currentColor; border-radius: 50%; margin-right: 7px }
+#viewport { position: relative; flex: 1; background: #121617; display: grid; place-items: center; min-height: 360px }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; outline-offset: -2px }
+#notice { margin: 20px; text-align: center }
+aside { display: flex; flex-direction: column }
+aside section { padding: 18px 20px }
+aside section + section { border-top: 1px solid var(--line) }
+h2 { margin: 0 0 12px; color: var(--muted); text-transform: uppercase; font-size: 11px; font-weight: 600; letter-spacing: 1.4px }
+#contracts label { min-height: 29px; gap: 10px }
+label small { color: var(--muted); margin-left: auto }
+input { accent-color: var(--green); margin: 0; width: 15px; height: 15px }
+input:enabled, label:has(input:enabled) { cursor: pointer }
+input:disabled { opacity: .55 }
+p, #meta { margin: 12px 0 0; color: var(--muted); font-size: 13px }
+.messages { flex: 1 }
+#log { padding: 0; margin: 0; list-style: none }
+#log li, code { font: 12px/1.5 ui-monospace, monospace; overflow-wrap: anywhere }
+#log li { padding: 4px 0; gap: 10px }
+#log b { font-size: 15px; font-weight: 500; color: #81cdfd }
+#log b.out { color: var(--green) }
+#log small { margin-left: auto; font-size: 11px; color: var(--muted) }
+#digest { display: block; margin-top: 7px; color: #e6e9e9 }
+@media (max-width: 760px) {
+  header { padding: 14px }
+  main { grid-template-columns: 1fr; gap: 14px; padding: 12px }
+  #viewport { min-height: min(60dvh, 500px) }
+  .brand { font-size: 16px }
+}

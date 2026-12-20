@@ -1,0 +1,7 @@
+{
+  "title": "Snake Scoreboard",
+  "description": "Steer a snake on a 24×24 board, beat your local record and share high scores through your shell.",
+  "surface": "rgba8",
+  "requires": ["storage"],
+  "optional": ["theme", "identity", "outbox", "resource"]
+}

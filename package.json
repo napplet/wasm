@@ -1,0 +1,32 @@
+{
+  "name": "@napplet/wasm",
+  "version": "0.1.0-experimental.0",
+  "description": "Build and host standalone WASM napplets",
+  "type": "module",
+  "license": "MIT",
+  "repository": "github:napplet/wasm",
+  "engines": { "node": ">=22" },
+  "files": ["src", "bin", "guest/src", "guest/examples", "guest/Cargo.lock", "guest/Cargo.toml", "guest/README.md", "docs"],
+  "bin": { "napplet-wasm": "./bin/napplet-wasm.mjs" },
+  "exports": {
+    ".": "./src/index.js",
+    "./worker": "./src/worker.js",
+    "./build": "./src/build.js",
+    "./testing": "./src/testing.js",
+    "./codec": "./src/codec.js",
+    "./manifest": "./src/manifest.js"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "type-check": "tsc -p tsconfig.json",
+    "build:snake": "node bin/napplet-wasm.mjs build examples/snake",
+    "preview": "node examples/preview/serve.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.11",
+    "nostr-tools": "2.26.1",
+    "playwright": "1.65.1",
+    "typescript": "6.0.3",
+    "wabt": "1.0.39"
+  }
+}

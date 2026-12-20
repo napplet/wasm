@@ -1,0 +1,32 @@
+[package]
+name = "napplet-wasm"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+license = "MIT"
+description = "Guest SDK for the experimental WASM projection of Nostr Applet Protocol contracts"
+repository = "https://github.com/napplet/wasm"
+
+[features]
+intent = ["dep:bech32"]
+font = ["dep:font8x8"]
+
+[dependencies]
+bech32 = { version = "0.11.1", optional = true }
+ciborium = "0.2.2"
+font8x8 = { version = "0.3.1", optional = true }
+serde = "1"
+
+[[example]]
+name = "echo"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "swatch"
+crate-type = ["cdylib"]
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+panic = "abort"
