@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { decode, encode, MAX_BYTES } from '../src/codec.js';
+import { decode, decodeWithBudget, encode, MAX_BYTES, MAX_ITEMS } from '../src/codec.js';
 import vectors from './codec-vectors.json' with { type: 'json' };
 
 const fromHex = (hex) => new Uint8Array(Buffer.from(hex, 'hex'));
@@ -142,6 +142,22 @@ test('8 MiB limit includes headers and rejects impossible lengths before allocat
   for (const hex of ['5b001fffffffffffff', '7affffffff', '9b001fffffffffffff', 'ba80000000']) {
     assert.throws(() => decode(fromHex(hex)), hex);
   }
+});
+
+test('a shared turn budget counts only complete decodes and never relaxes the frame limit', () => {
+  const budget = { remaining: 6 };
+  const tagged = { data: new Uint8Array(0) };
+  assert.deepEqual(decodeWithBudget(encode(tagged), budget), tagged);
+  assert.equal(budget.remaining, 2);
+  assert.throws(() => decodeWithBudget(fromHex('0001'), budget), TypeError);
+  assert.throws(() => decodeWithBudget(encode(tagged), budget), RangeError);
+  assert.equal(budget.remaining, 2);
+  assert.deepEqual(decodeWithBudget(encode([null]), budget), [null]);
+  assert.equal(budget.remaining, 0);
+  assert.throws(() => decodeWithBudget(encode(null), budget), RangeError);
+  const large = { remaining: 2 * MAX_ITEMS };
+  assert.throws(() => decodeWithBudget(fromHex('9a00040000'), large), RangeError);
+  assert.equal(large.remaining, 2 * MAX_ITEMS);
 });
 
 test('the root, each key and each tagged byte string count against structural limits', () => {

@@ -1,7 +1,7 @@
 // The projection's definite-length subset of RFC 8949 and RFC 8746.
 export const MAX_BYTES = 8 * 1024 * 1024;
 const MAX_DEPTH = 64;
-const MAX_ITEMS = 262144;
+export const MAX_ITEMS = 262144;
 const utf8 = new TextEncoder();
 const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 const littleEndian = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
@@ -33,8 +33,8 @@ function checkSize(size) {
   if (size > MAX_BYTES) throw new RangeError('Projection CBOR exceeds 8 MiB');
 }
 
-function checkItems(depth, count) {
-  if (depth > MAX_DEPTH || count > MAX_ITEMS) {
+function checkItems(depth, count, limit = MAX_ITEMS) {
+  if (depth > MAX_DEPTH || count > limit) {
     throw new RangeError('Projection CBOR exceeds depth or item limit');
   }
 }
@@ -167,6 +167,15 @@ function half(bits) {
 
 /** Decode exactly one value. No output retains views into guest memory. */
 export function decode(bytes) {
+  return decodeWithBudget(bytes);
+}
+
+// Bound aggregate object creation when a turn retains many small messages.
+// Only successful decodes consume the caller's remaining item budget.
+export function decodeWithBudget(bytes, budget) {
+  const remaining = budget === undefined ? MAX_ITEMS : budget.remaining;
+  if (!Number.isSafeInteger(remaining) || remaining < 0) throw new RangeError('Invalid item budget');
+  const limit = Math.min(remaining, MAX_ITEMS);
   if (brand.call(bytes) !== 'Uint8Array') invalid('expected a byte sequence');
   bytes = viewBytes(bytes);
   checkSize(bytes.byteLength);
@@ -206,7 +215,7 @@ export function decode(bytes) {
   }
 
   function read(depth) {
-    checkItems(depth, ++items);
+    checkItems(depth, ++items, limit);
     const initial = bytes[take(1)];
     const major = initial >> 5;
     const code = initial & 31;
@@ -235,7 +244,7 @@ export function decode(bytes) {
     // Reject impossible lengths up front. Never preallocate nested containers
     // from guest-declared sizes, even when each size individually fits.
     const children = major === 4 ? n : n * 2;
-    checkItems(depth, items + children);
+    checkItems(depth, items + children, limit);
     if (children > view.byteLength - pos) invalid('truncated container');
     if (major === 4) {
       const list = [];
@@ -258,5 +267,6 @@ export function decode(bytes) {
 
   const result = read(1);
   if (pos !== view.byteLength) invalid('trailing bytes');
+  if (budget !== undefined) budget.remaining = remaining - items;
   return result;
 }
